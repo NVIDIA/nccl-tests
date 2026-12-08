@@ -77,6 +77,40 @@ For non-MPI launches, `-J,--output_file` creates a JSON file only on process ran
 
 When `NCCL_COMM_ID` is set, non-MPI builds can also derive the process rank and process count from common launcher variables: `SLURM_PROCID` with `SLURM_NTASKS` or `SLURM_NPROCS`, `PMI_RANK` with `PMI_SIZE`, `PMIX_RANK` with `PMIX_SIZE`, `OMPI_COMM_WORLD_RANK` with `OMPI_COMM_WORLD_SIZE`, `MV2_COMM_WORLD_RANK` with `MV2_COMM_WORLD_SIZE`, or `RANK` with `WORLD_SIZE`. Explicit `NCCL_TESTS_COMM_RANK` and `NCCL_TESTS_COMM_NRANKS` take precedence.
 
+##### SSH
+
+Without a scheduler, `scripts/ssh-nccl-tests.py` can launch processes over SSH. Run this from your nccl-tests checkout to launch four processes per host, with one GPU per process, on two hosts:
+
+```shell
+$ ./scripts/ssh-nccl-tests.py -H node0,node1 -N 4 -- \
+    ./build/all_reduce_perf -b 8 -e 128M -f 2 -g 1 -T 120
+```
+
+By default, the launcher uses your current directory path on all remote hosts. If the remote checkout is at a different path, pass `--wdir /path/to/nccl-tests` with the actual path on those hosts.
+
+Run the launcher on Linux and target Linux GPU hosts. Native Windows is not supported by this wrapper. The launcher and remote hosts need Python 3.5 or later. If a downloaded copy of the script is not executable, prefix its path with `python3`. Build with `MPI=0` and install the same binaries and CUDA/NCCL libraries on every host; the wrapper does not copy files or allocate GPUs.
+
+Non-interactive SSH access must already work. The launcher uses `BatchMode=yes` to disable password and host-key confirmation prompts without overriding host-key checking. Verify each host's key and check that `ssh -o BatchMode=yes node0 true` succeeds for each destination before launching. Configure SSH users, ports, jump hosts, and keys in `~/.ssh/config`; destinations may use `user@host` syntax.
+
+- `-H`, `--host`: comma-separated SSH destinations. `--hosts` is an alias.
+- `--hostfile FILE`: alternative to `-H`. Read a local file with one SSH destination per line. All listed hosts are used in file order. Blank lines and `#` comments are ignored.
+- `-N`, `--npernode`: processes per host (default: 1), not a total process count. `--ntasks-per-node` is an alias.
+- `-D`, `--wdir`: remote working directory. `--chdir` is an alias.
+- `-x NAME`, `--env NAME`: forward a local environment variable. Use `-x NAME=VALUE` to set its value for the remote run, overriding any local value.
+- `-v`, `--verbose`: print launch diagnostics.
+
+Use `-N 4` with the test's `-g 1` for four processes per host, or `-N 1` with `-g 4` for one process per host using four GPUs. Each process must see enough GPUs for its local rank, threads, and `-g` setting. Put launcher options before `--` and the test command and its arguments after it.
+
+The default bootstrap address uses the first SSH destination's hostname from `ssh -G` and port 29500. If that lookup fails, the launcher uses the supplied host name without its SSH username. The bootstrap address must be resolvable and reachable from every remote host. Set `NCCL_COMM_ID` explicitly if SSH uses a different network from NCCL bootstrap, or change the default port with `NCCL_TESTS_COMM_PORT`. Use `-v` to see the selected address. IPv6 addresses are bracketed automatically. Concurrent runs sharing a bootstrap host need different ports.
+
+`NCCL_*`, `CUDA_VISIBLE_DEVICES`, and `LD_LIBRARY_PATH` are forwarded when set locally. Rank variables are assigned by the wrapper.
+
+Run the benchmark in the foreground. A command wrapper should `exec` the benchmark or wait for it and return its exit status.
+
+Standard output and error are unordered across processes; interactive input is not forwarded. A rank or SSH failure stops its peers. The launcher also stops the run if it cannot write the configuration to SSH within 30 seconds. Interrupts close the control channels; loss of launcher heartbeats also stops remote ranks after 30 seconds. On failure or interruption, the worker terminates each group's processes, allowing one second before forcing termination. Processes that detach from their original process group are not tracked.
+
+##### SLURM
+
 For SLURM allocations, `scripts/slurm-nccl-tests.sh` can either launch the test with `srun` or run as the command wrapper inside an existing `srun` launch. Bootstrap discovery runs inside the actual step, using `SLURM_STEP_NODELIST` or, as a fallback, `SLURM_JOB_NODELIST`. A supplied `NCCL_COMM_ID` skips host discovery and does not require `scontrol`:
 
 ```shell
@@ -91,6 +125,8 @@ Launcher mode defaults to `--kill-on-bad-exit=1`; include that option when invok
 The default bootstrap port incorporates both the SLURM job and step IDs to separate concurrent steps within an allocation. It is not a collision-free port reservation; use an explicit port when needed.
 
 When `CUDA_VISIBLE_DEVICES` contains a single device, the wrapper defaults `NCCL_TESTS_COMM_LOCAL_RANK` to `0`, preserving an explicit override. For task-isolated sets of multiple GPUs, set `NCCL_TESTS_COMM_LOCAL_RANK=0` explicitly and match `-g` to the visible allocation. When all node GPUs are visible to every task, leave local-rank assignment to the launcher instead.
+
+##### Kubernetes
 
 For Kubernetes, [examples/kubernetes.yaml](examples/kubernetes.yaml) provides an annotated two-node Indexed Job and headless Service. It assigns one process and GPU per pod, injects rank variables directly, and uses rank-zero pod DNS for bootstrap. Replace the image and binary path before applying it; the example uses TCP, with notes for adapting it to RDMA.
 
