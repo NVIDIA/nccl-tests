@@ -144,7 +144,8 @@ static bool sanitizeJson(char out[], int lim, const char *in) {
     case '/':
     case '\t':
     case '\n':
-      if(c + 2 > lim) {
+      // An escape takes two bytes, and the terminating NUL needs a third.
+      if(c + 3 > lim) {
         out[c] = 0;
         return false;
       }
