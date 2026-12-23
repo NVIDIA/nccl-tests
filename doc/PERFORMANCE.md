@@ -143,3 +143,20 @@ To obtain a bus bandwidth which should be independent of the number of ranks _n_
 * AlltoAll: (_n_-1)/_n_
 
 The bus bandwidth should reflect the speed of the hardware bottleneck : NVLink, PCI, QPI, or network.
+
+## Diagnosing unexpectedly low multi-node bandwidth
+
+When investigating low `busbw`, run a multi-node test using the same nodes, container, NCCL version, and network configuration as the application.
+For transport diagnostics, enable the following settings on every rank (use a writable path for the log files):
+
+```shell
+export NCCL_DEBUG=INFO
+export NCCL_DEBUG_SUBSYS=INIT,NET,GRAPH
+export NCCL_DEBUG_FILE=/tmp/nccl.%h.%p.log
+```
+
+Inspect the channel messages containing `via NET/` in the logs from each node. These identify the network transport selected for the logged channels, for example `NET/IB` or `NET/Socket`.
+Bootstrap socket messages describe communicator setup, so use the channel messages to determine the data transport. When RDMA is expected and channels use the Socket transport, check the visibility of the network devices and the availability of RDMA userspace libraries inside the test environment.
+A single-node test can use local transports exclusively, so include ranks on different nodes when investigating inter-node bandwidth.
+
+For more details, see the [NCCL troubleshooting guide](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html). Remove the debug settings once diagnostics are complete.
