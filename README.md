@@ -152,9 +152,9 @@ Collective perf tests support the same set of arguments :
   * `-d,--datatype <nccltype/all>` Specify which datatype to use. Default : Float.
   * `-r,--root <root/all>` Specify which root to use. Only for operations with a root like broadcast or reduce. Default : 0.
 * Performance
-  * `-n,--iters <iteration count>` number of iterations. Default : 20.
+  * `-n,--iters <iteration count>` positive number of measured iterations. Default : 20.
   * `-w,--warmup_iters <warmup iteration count>` number of warmup iterations (not timed). Default : 1.
-  * `-m,--agg_iters <aggregation count>` number of operations to aggregate together in each iteration. Default : 1.
+  * `-m,--agg_iters <aggregation count>` positive number of operations to aggregate in each iteration. Default : 1.
   * `-N,--run_cycles <cycle count>` run & print each cycle. Default : 1; 0=infinite.
   * `-a,--average <0/1/2/3>` Report performance as an average across all ranks. <0=Rank0,1=Avg,2=Min,3=Max>. Default : 1.
   * `-I,--per_iter_timing <0/1>` collect per-iteration CUDA event timings and print summary columns.

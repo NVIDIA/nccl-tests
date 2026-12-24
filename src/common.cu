@@ -1460,6 +1460,14 @@ int main(int argc, char* argv[], char **envp) {
            (unsigned long long)maxBytes);
     return -1;
   }
+  if (iters <= 0) {
+    fprintf(stderr, "iteration count (-n) must be positive\n");
+    return -1;
+  }
+  if (agg_iters <= 0) {
+    fprintf(stderr, "aggregation count (-m) must be positive\n");
+    return -1;
+  }
   if (deviceImpl > 0 && (local_register != SYMMETRIC_REGISTER)) {
     fprintf(stderr, "device implementation (-D > 0) requires enabling symmetric memory registration (-R 2)\n");
     return -1;
