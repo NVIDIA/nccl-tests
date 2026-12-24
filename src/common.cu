@@ -1451,7 +1451,7 @@ int main(int argc, char* argv[], char **envp) {
             "[-U,--tuning <0/1> report NCCL tuning info (NCCL >= 2.28; full detail >= 2.31) (default: 0)] \n\t"
             "[-h,--help]\n",
           programName);
-        return 0;
+        return c == 'h' ? 0 : 1;
     }
   }
   if (minBytes > maxBytes) {
