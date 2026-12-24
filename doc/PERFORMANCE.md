@@ -86,7 +86,7 @@ The AllGather operation requires only to perform the assignment part of the allR
 
  `o_0 = o_1 = o_2 = ... = o_{n-1} = i_K`
 
-With K being the rank where the data originates from (K=offset*sendsize).
+For a receive-buffer offset measured in elements, the source rank is K = offset / sendsize (integer division). Each rank contributes sendsize elements to the receive buffer.
 
 The perfect allGather time with a rank bandwidth of B would therefore be :
 
