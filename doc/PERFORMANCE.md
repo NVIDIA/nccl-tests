@@ -62,6 +62,16 @@ Therefore, to get an AllReduce bandwidth measurement which we can compare to the
 
  `B = S/t * (2*(n-1)/n) = algbw * (2*(n-1)/n)`
 
+`AllReduceGetBw` applies this same factor to every AllReduce result, including
+[NVLink SHARP (NVLS)](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html#nccl-nvls-enable).
+With eight ranks, for example, `algbw` of 280 GB/s gives `busbw` of 490 GB/s.
+
+NVLS can offload the reduction to the switches. The point-to-point transfer
+count above then describes the equivalent work, and the reported `busbw` can
+exceed the physical per-GPU link bandwidth. To compare how fast two algorithms
+complete the same AllReduce, use the time or `algbw` columns. Use hardware
+counters to measure actual link traffic.
+
 ### ReduceScatter
 
 The ReduceScatter operation requires only to perform the addition part of the allReduce operation :
