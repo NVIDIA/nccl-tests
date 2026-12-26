@@ -733,8 +733,14 @@ testResult_t writeDeviceReport(size_t *maxMem, int localRank, int proc, int tota
         nThreads, nGpus, minBytes, maxBytes,
         (stepFactor > 1)?stepFactor:stepBytes, (stepFactor > 1)?"factor":"bytes",
         warmup_iters, iters, agg_iters, datacheck, cudaGraphLaunches, unalign);
-  if (blocking_coll == 1) PRINT("# Blocking Enabled: wait and barrier after each inner iteration (-m) \n");
-  if (blocking_coll == 2) PRINT("# Blocking Enabled: wait after each inner iteration (-m), no barrier \n");
+  if (agg_iters > 1 && (blocking_coll == 1 || blocking_coll == 2)) {
+    PRINT("# Blocking Enabled: stream waits%s inside the NCCL group cannot ensure completion of each collective. "
+          "Use -m 1 to wait per collective or -z 3 to wait and barrier per group.\n",
+          blocking_coll == 1 ? " and barriers" : "");
+  } else {
+    if (blocking_coll == 1) PRINT("# Blocking Enabled: wait and barrier after each inner iteration (-m) \n");
+    if (blocking_coll == 2) PRINT("# Blocking Enabled: wait after each inner iteration (-m), no barrier \n");
+  }
   if (blocking_coll == 3)
     PRINT("# Blocking Enabled: wait and barrier after each outer iteration (-n); "
           "time excludes barrier \n");

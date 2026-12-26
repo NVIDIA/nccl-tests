@@ -170,6 +170,9 @@ Collective perf tests support the same set of arguments :
     * `1` : wait and barrier after each inner iteration (`-m`)
     * `2` : wait after each inner iteration, no barrier
     * `3` : wait and barrier after each outer iteration (`-n`); reported time excludes barrier. Incompatible with CUDA graph capture (`-G`).
+    * With `-m` greater than 1, modes 1 and 2 check the stream inside an open NCCL group. NCCL can defer
+      enqueueing the collectives until `ncclGroupEnd`, so the check can succeed before the current collective starts.
+      Use `-m 1` to wait for each collective, or e.g. `-m 10 -z 3` to wait and synchronize ranks after each group of ten.
   * `-G,--cudagraph <num graph launches>` Capture iterations as a CUDA graph and then replay specified number of times. Default : 0.
   * `-C,--report_cputime <0/1>` Report CPU time instead of latency. Default : 0.
   * `-R,--local_register <0/1/2>` enable local (1) or symmetric (2) buffer registration on send/recv buffers. Default : 0.
