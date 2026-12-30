@@ -107,7 +107,7 @@ The default bootstrap address uses the first SSH destination's hostname from `ss
 
 Run the benchmark in the foreground. A command wrapper should `exec` the benchmark or wait for it and return its exit status.
 
-Standard output and error are unordered across processes; interactive input is not forwarded. A rank or SSH failure stops its peers. The launcher also stops the run if it cannot write the configuration to SSH within 30 seconds. Interrupts close the control channels; loss of launcher heartbeats also stops remote ranks after 30 seconds. On failure or interruption, the worker terminates each group's processes, allowing one second before forcing termination. Processes that detach from their original process group are not tracked.
+Standard output and error are unordered across processes; interactive input is not forwarded. A rank or SSH failure stops its peers. The launcher also stops the run if it cannot write the configuration to SSH within 30 seconds or if SSH exits before the full configuration is written. Interrupts close the control channels; loss of launcher heartbeats also stops remote ranks after 30 seconds. On failure or interruption, the worker terminates each group's processes, allowing one second before forcing termination. Processes that detach from their original process group are not tracked.
 
 ##### SLURM
 
