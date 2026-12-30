@@ -265,6 +265,10 @@ def main():
                         print("ssh-nccl-tests: {} exited with status {}".format(
                             host, code), file=sys.stderr)
                         return code if code > 0 else 128 - code
+                    if data is not None:
+                        print("ssh-nccl-tests: {} exited before configuration was sent".format(
+                            host), file=sys.stderr)
+                        return 1
                 elif data is not None:
                     if now >= config_deadline:
                         print("ssh-nccl-tests: timed out sending configuration to " + host,
