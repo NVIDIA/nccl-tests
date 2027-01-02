@@ -1006,6 +1006,13 @@ testResult_t threadInit(struct threadArgs* args) {
   int firstRank = args->proc*args->nThreads*args->nGpus + args->thread*args->nGpus;
   TESTCHECK(initComms(args->comms, args->nGpus, firstRank, nranks, args->gpus, args->ncclId));
 
+  // Capture the memory used by the GPUs after initializing the NCCL communicators
+  for (int g = 0; g < args->nGpus; ++g) {
+    CUDACHECK(cudaSetDevice(args->gpus[g]));
+    getGPUMemoryInfo(nullptr, &initFreeGpuMem[g + args->nGpus]);
+    *args->initGpuMem = std::max(*args->initGpuMem, initFreeGpuMem[g] - initFreeGpuMem[g + args->nGpus]);
+  }
+
   /* Allocate buffers for each GPU (parallel_init: each thread allocates its own) */
   size_t sendBytes, recvBytes;
   size_t allocBytes;
@@ -1016,13 +1023,6 @@ testResult_t threadInit(struct threadArgs* args) {
     TESTCHECK(AllocateBuffs(args->sendbuffs + i, sendBytes, args->recvbuffs + i, recvBytes, args->expected + i, (size_t)args->maxbytes, &allocBytes));
   }
   NCCLCHECK(ncclGroupEnd());
-
-  // Capture the memory used by the GPUs after initializing the NCCL communicators
-  for (int g = 0; g < args->nGpus; ++g) {
-    CUDACHECK(cudaSetDevice(args->gpus[g]));
-    getGPUMemoryInfo(nullptr, &initFreeGpuMem[g + args->nGpus]);
-    *args->initGpuMem = std::max(*args->initGpuMem, initFreeGpuMem[g] - initFreeGpuMem[g + args->nGpus]);
-  }
 
 #if NCCL_VERSION_CODE >= NCCL_VERSION(2,19,0)
   NCCLCHECK(ncclGroupStart());
